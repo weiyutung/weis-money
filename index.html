@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#1F3B33">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<title>Wei's Money</title>
+<style>
+  html, body { margin: 0; height: 100%; background: #1F3B33; }
+  iframe { border: 0; width: 100%; height: 100%; display: block; background: #EFEAD9; }
+  #setup {
+    display: none; min-height: 100%; box-sizing: border-box; padding: 40px 22px;
+    font-family: sans-serif; color: #EFE7D2; line-height: 1.7;
+  }
+  #setup h1 { font-size: 22px; letter-spacing: 3px; margin: 0 0 6px; }
+  #setup p { font-size: 14px; color: #C9BE9C; }
+  #setup textarea {
+    width: 100%; box-sizing: border-box; height: 110px; border-radius: 8px; border: 0;
+    padding: 10px; font-size: 13px; margin: 8px 0 12px;
+  }
+  #setup button {
+    width: 100%; padding: 13px; border: 0; border-radius: 8px;
+    background: #AE3327; color: #F7EEDD; font-size: 16px; letter-spacing: 3px;
+  }
+  #err { color: #F2A59B; font-size: 13px; min-height: 20px; }
+</style>
+</head>
+<body>
+
+<div id="setup">
+  <h1>Wei's Money</h1>
+  <p>第一次使用，請貼上你的存取網址（在 Google 試算表選單「記帳簿 → 顯示存取網址」取得）。只會存在這支手機上。</p>
+  <textarea id="urlInput" placeholder="https://script.google.com/macros/s/.../exec?key=..."></textarea>
+  <div id="err"></div>
+  <button onclick="saveSetup()">開 始 使 用</button>
+</div>
+
+<iframe id="app" style="display:none" allow="clipboard-write"></iframe>
+
+<script>
+  const params = new URLSearchParams(location.search);
+  if (params.get('reset') === '1') {
+    try { localStorage.removeItem('wm_base'); localStorage.removeItem('wm_key'); } catch (e) {}
+    location.replace(location.pathname);
+  }
+
+  function saveSetup() {
+    const raw = document.getElementById('urlInput').value.trim();
+    try {
+      const u = new URL(raw);
+      const key = u.searchParams.get('key');
+      if (!/script\.google\.com/.test(u.hostname) || !key) throw new Error('bad');
+      localStorage.setItem('wm_base', u.origin + u.pathname);
+      localStorage.setItem('wm_key', key);
+      location.reload();
+    } catch (e) {
+      document.getElementById('err').textContent = '網址格式不對，請貼上完整的存取網址（要包含 ?key=）';
+    }
+  }
+
+  (function init() {
+    let base = null, key = null;
+    try { base = localStorage.getItem('wm_base'); key = localStorage.getItem('wm_key'); } catch (e) {}
+    if (!base || !key) { document.getElementById('setup').style.display = 'block'; return; }
+    let src = base + '?key=' + encodeURIComponent(key);
+    if (params.get('confirm') === '1') src += '&confirm=1';
+    const f = document.getElementById('app');
+    f.src = src;
+    f.style.display = 'block';
+  })();
+
+  if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(function () {});
+</script>
+</body>
+</html>
